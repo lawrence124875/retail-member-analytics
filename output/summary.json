@@ -1,0 +1,996 @@
+{
+ "dataset": "UCI Online Retail II（英國線上禮品零售商，B2C/B2B 混合）",
+ "period": [
+  "2009-12-01",
+  "2011-12-09"
+ ],
+ "cleaning": {
+  "原始列數": 1067371,
+  "去除重複後": 1033036,
+  "排除無會員ID後": 797885,
+  "排除退貨/取消單後": 779495,
+  "排除非正數量/價格後": 779425,
+  "排除運費/手續費等非商品後": 776577
+ },
+ "kpi": {
+  "customers": 5852,
+  "orders": 36594,
+  "revenue": 17068568.0,
+  "aov": 466.4,
+  "repeat_customer_rate": 0.7235,
+  "countries": 41,
+  "currency": "GBP"
+ },
+ "segments": [
+  {
+   "segment": "鑽石常客",
+   "segment_en": "Champions",
+   "customers": 1304,
+   "customer_share": 0.2228,
+   "revenue": 11695554.0,
+   "revenue_share": 0.6852,
+   "avg_recency_days": 19.7,
+   "avg_frequency": 16.83,
+   "avg_monetary": 8969.0,
+   "avg_order_value": 455.2
+  },
+  {
+   "segment": "潛力新星",
+   "segment_en": "Potential Loyalists",
+   "customers": 1522,
+   "customer_share": 0.2601,
+   "revenue": 2931691.0,
+   "revenue_share": 0.1718,
+   "avg_recency_days": 70.4,
+   "avg_frequency": 5.06,
+   "avg_monetary": 1926.2,
+   "avg_order_value": 431.7
+  },
+  {
+   "segment": "新手上路",
+   "segment_en": "New Customers",
+   "customers": 240,
+   "customer_share": 0.041,
+   "revenue": 84035.0,
+   "revenue_share": 0.0049,
+   "avg_recency_days": 30.0,
+   "avg_frequency": 1.0,
+   "avg_monetary": 350.1,
+   "avg_order_value": 350.1
+  },
+  {
+   "segment": "流失警戒",
+   "segment_en": "At Risk",
+   "customers": 683,
+   "customer_share": 0.1167,
+   "revenue": 1641300.0,
+   "revenue_share": 0.0962,
+   "avg_recency_days": 363.7,
+   "avg_frequency": 5.42,
+   "avg_monetary": 2403.1,
+   "avg_order_value": 535.0
+  },
+  {
+   "segment": "沉睡會員",
+   "segment_en": "Hibernating",
+   "customers": 1658,
+   "customer_share": 0.2833,
+   "revenue": 574753.0,
+   "revenue_share": 0.0337,
+   "avg_recency_days": 450.1,
+   "avg_frequency": 1.4,
+   "avg_monetary": 346.7,
+   "avg_order_value": 268.4
+  },
+  {
+   "segment": "一般穩定",
+   "segment_en": "Need Attention",
+   "customers": 445,
+   "customer_share": 0.076,
+   "revenue": 141235.0,
+   "revenue_share": 0.0083,
+   "avg_recency_days": 82.7,
+   "avg_frequency": 1.55,
+   "avg_monetary": 317.4,
+   "avg_order_value": 234.7
+  }
+ ],
+ "holdout_validation": {
+  "cutoff": "2011-09-11",
+  "window_days": 90,
+  "segments": [
+   {
+    "segment": "鑽石常客",
+    "customers": 1236,
+    "repurchase_rate_90d": 0.7953,
+    "revenue_per_customer_90d": 1631.8,
+    "aov_90d_buyers": 499.5
+   },
+   {
+    "segment": "潛力新星",
+    "customers": 1253,
+    "repurchase_rate_90d": 0.494,
+    "revenue_per_customer_90d": 311.2,
+    "aov_90d_buyers": 359.4
+   },
+   {
+    "segment": "新手上路",
+    "customers": 239,
+    "repurchase_rate_90d": 0.4603,
+    "revenue_per_customer_90d": 268.8,
+    "aov_90d_buyers": 310.2
+   },
+   {
+    "segment": "流失警戒",
+    "customers": 643,
+    "repurchase_rate_90d": 0.3079,
+    "revenue_per_customer_90d": 212.0,
+    "aov_90d_buyers": 492.4
+   },
+   {
+    "segment": "沉睡會員",
+    "customers": 1461,
+    "repurchase_rate_90d": 0.1718,
+    "revenue_per_customer_90d": 68.2,
+    "aov_90d_buyers": 306.5
+   },
+   {
+    "segment": "一般穩定",
+    "customers": 428,
+    "repurchase_rate_90d": 0.2874,
+    "revenue_per_customer_90d": 628.6,
+    "aov_90d_buyers": 1652.2
+   }
+  ],
+  "overall_repurchase_90d": 0.4342
+ },
+ "ab_sample_size_per_arm_20pct_lift": {
+  "鑽石常客": 67,
+  "潛力新星": 398,
+  "新手上路": 462,
+  "流失警戒": 927,
+  "沉睡會員": 2037,
+  "一般穩定": 1027
+ },
+ "cohort": {
+  "rows": [
+   {
+    "cohort": "2009-12",
+    "size": 951,
+    "rates": [
+     1.0,
+     0.3502,
+     0.3333,
+     0.4248,
+     0.3785,
+     0.3596,
+     0.3764,
+     0.3438,
+     0.3375,
+     0.3617,
+     0.4217,
+     0.4963,
+     0.3764
+    ]
+   },
+   {
+    "cohort": "2010-01",
+    "size": 368,
+    "rates": [
+     1.0,
+     0.2147,
+     0.3207,
+     0.3152,
+     0.2717,
+     0.3098,
+     0.269,
+     0.2337,
+     0.2853,
+     0.3261,
+     0.3098,
+     0.1793,
+     0.2283
+    ]
+   },
+   {
+    "cohort": "2010-02",
+    "size": 375,
+    "rates": [
+     1.0,
+     0.2347,
+     0.2267,
+     0.2933,
+     0.2453,
+     0.1973,
+     0.192,
+     0.288,
+     0.256,
+     0.2773,
+     0.1147,
+     0.1253,
+     0.152
+    ]
+   },
+   {
+    "cohort": "2010-03",
+    "size": 441,
+    "rates": [
+     1.0,
+     0.1905,
+     0.2313,
+     0.2426,
+     0.2313,
+     0.2041,
+     0.2472,
+     0.3061,
+     0.2766,
+     0.1088,
+     0.1156,
+     0.1451,
+     0.1995
+    ]
+   },
+   {
+    "cohort": "2010-04",
+    "size": 294,
+    "rates": [
+     1.0,
+     0.1905,
+     0.1905,
+     0.1599,
+     0.1837,
+     0.2211,
+     0.2755,
+     0.2653,
+     0.1054,
+     0.1088,
+     0.0748,
+     0.1395,
+     0.1429
+    ]
+   },
+   {
+    "cohort": "2010-05",
+    "size": 255,
+    "rates": [
+     1.0,
+     0.1569,
+     0.1686,
+     0.1765,
+     0.1765,
+     0.2549,
+     0.2118,
+     0.1255,
+     0.0588,
+     0.0824,
+     0.1137,
+     0.1333,
+     0.1529
+    ]
+   },
+   {
+    "cohort": "2010-06",
+    "size": 267,
+    "rates": [
+     1.0,
+     0.176,
+     0.1873,
+     0.206,
+     0.2322,
+     0.2846,
+     0.1273,
+     0.0899,
+     0.0824,
+     0.1124,
+     0.1049,
+     0.1386,
+     0.1498
+    ]
+   },
+   {
+    "cohort": "2010-07",
+    "size": 185,
+    "rates": [
+     1.0,
+     0.1568,
+     0.1838,
+     0.2973,
+     0.2919,
+     0.1405,
+     0.1135,
+     0.1459,
+     0.1459,
+     0.1135,
+     0.1351,
+     0.1459,
+     0.1297
+    ]
+   },
+   {
+    "cohort": "2010-08",
+    "size": 163,
+    "rates": [
+     1.0,
+     0.1963,
+     0.2883,
+     0.3252,
+     0.1656,
+     0.1166,
+     0.0982,
+     0.1288,
+     0.135,
+     0.1288,
+     0.1288,
+     0.1166,
+     0.1472
+    ]
+   },
+   {
+    "cohort": "2010-09",
+    "size": 239,
+    "rates": [
+     1.0,
+     0.2301,
+     0.2343,
+     0.1297,
+     0.0879,
+     0.1046,
+     0.1381,
+     0.0962,
+     0.1297,
+     0.1297,
+     0.1213,
+     0.1004,
+     0.2259
+    ]
+   },
+   {
+    "cohort": "2010-10",
+    "size": 375,
+    "rates": [
+     1.0,
+     0.2587,
+     0.1467,
+     0.1253,
+     0.088,
+     0.0827,
+     0.1307,
+     0.1387,
+     0.1067,
+     0.0933,
+     0.1067,
+     0.128,
+     0.192
+    ]
+   },
+   {
+    "cohort": "2010-11",
+    "size": 326,
+    "rates": [
+     1.0,
+     0.1748,
+     0.0951,
+     0.0951,
+     0.0767,
+     0.089,
+     0.1288,
+     0.1012,
+     0.0859,
+     0.092,
+     0.1104,
+     0.1472,
+     0.2515
+    ]
+   },
+   {
+    "cohort": "2010-12",
+    "size": 76,
+    "rates": [
+     1.0,
+     0.0921,
+     0.0526,
+     0.0921,
+     0.1184,
+     0.0658,
+     0.0526,
+     0.0921,
+     0.0526,
+     0.0263,
+     0.0921,
+     0.1974,
+     0.0263
+    ]
+   },
+   {
+    "cohort": "2011-01",
+    "size": 72,
+    "rates": [
+     1.0,
+     0.1667,
+     0.2222,
+     0.1944,
+     0.2222,
+     0.1528,
+     0.1528,
+     0.125,
+     0.1111,
+     0.2083,
+     0.25,
+     0.1111,
+     null
+    ]
+   },
+   {
+    "cohort": "2011-02",
+    "size": 125,
+    "rates": [
+     1.0,
+     0.16,
+     0.16,
+     0.184,
+     0.216,
+     0.16,
+     0.16,
+     0.152,
+     0.152,
+     0.184,
+     0.064,
+     null,
+     null
+    ]
+   },
+   {
+    "cohort": "2011-03",
+    "size": 179,
+    "rates": [
+     1.0,
+     0.1788,
+     0.2179,
+     0.2011,
+     0.2235,
+     0.1508,
+     0.2067,
+     0.2011,
+     0.2402,
+     0.095,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "cohort": "2011-04",
+    "size": 106,
+    "rates": [
+     1.0,
+     0.2453,
+     0.1981,
+     0.1981,
+     0.1792,
+     0.2358,
+     0.1792,
+     0.2547,
+     0.1132,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "cohort": "2011-05",
+    "size": 111,
+    "rates": [
+     1.0,
+     0.2342,
+     0.2432,
+     0.1622,
+     0.2162,
+     0.2072,
+     0.2613,
+     0.1171,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "cohort": "2011-06",
+    "size": 108,
+    "rates": [
+     1.0,
+     0.2315,
+     0.213,
+     0.2685,
+     0.2037,
+     0.2778,
+     0.0833,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "cohort": "2011-07",
+    "size": 101,
+    "rates": [
+     1.0,
+     0.2079,
+     0.297,
+     0.2772,
+     0.3465,
+     0.1584,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "cohort": "2011-08",
+    "size": 107,
+    "rates": [
+     1.0,
+     0.2617,
+     0.2991,
+     0.2617,
+     0.1682,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "cohort": "2011-09",
+    "size": 188,
+    "rates": [
+     1.0,
+     0.2713,
+     0.3777,
+     0.1489,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "cohort": "2011-10",
+    "size": 221,
+    "rates": [
+     1.0,
+     0.3167,
+     0.1584,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "cohort": "2011-11",
+    "size": 191,
+    "rates": [
+     1.0,
+     0.1414,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "cohort": "2011-12",
+    "size": 28,
+    "rates": [
+     1.0,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  ],
+  "weighted_avg": [
+   1.0,
+   0.2304,
+   0.2329,
+   0.2463,
+   0.2268,
+   0.2175,
+   0.2187,
+   0.2153,
+   0.1972,
+   0.1906,
+   0.1933,
+   0.2165,
+   0.2239
+  ]
+ },
+ "winback": {
+  "count": 1172,
+  "high_risk": 746,
+  "revenue_at_stake": 2274282.0,
+  "by_segment": {
+   "流失警戒": 580,
+   "沉睡會員": 391,
+   "潛力新星": 177,
+   "一般穩定": 24
+  },
+  "top10": [
+   {
+    "customer_id": 13093,
+    "segment": "流失警戒",
+    "R": 276,
+    "F": 55,
+    "M": 54144.25,
+    "avg_gap_days": 8.09,
+    "overdue_ratio": 34.11,
+    "risk_level": "高",
+    "priority_score": 1.0
+   },
+   {
+    "customer_id": 17850,
+    "segment": "流失警戒",
+    "R": 372,
+    "F": 155,
+    "M": 51208.87,
+    "avg_gap_days": 7.0,
+    "overdue_ratio": 53.14,
+    "risk_level": "高",
+    "priority_score": 1.0
+   },
+   {
+    "customer_id": 16754,
+    "segment": "流失警戒",
+    "R": 372,
+    "F": 29,
+    "M": 65500.07,
+    "avg_gap_days": 9.29,
+    "overdue_ratio": 40.06,
+    "risk_level": "高",
+    "priority_score": 1.0
+   },
+   {
+    "customer_id": 14952,
+    "segment": "潛力新星",
+    "R": 60,
+    "F": 32,
+    "M": 17629.35,
+    "avg_gap_days": 21.52,
+    "overdue_ratio": 2.79,
+    "risk_level": "中",
+    "priority_score": 0.99
+   },
+   {
+    "customer_id": 16553,
+    "segment": "潛力新星",
+    "R": 163,
+    "F": 33,
+    "M": 16584.01,
+    "avg_gap_days": 15.44,
+    "overdue_ratio": 10.56,
+    "risk_level": "高",
+    "priority_score": 0.99
+   },
+   {
+    "customer_id": 12482,
+    "segment": "流失警戒",
+    "R": 576,
+    "F": 27,
+    "M": 21941.72,
+    "avg_gap_days": 7.0,
+    "overdue_ratio": 82.29,
+    "risk_level": "高",
+    "priority_score": 0.99
+   },
+   {
+    "customer_id": 13564,
+    "segment": "流失警戒",
+    "R": 354,
+    "F": 36,
+    "M": 15880.22,
+    "avg_gap_days": 10.54,
+    "overdue_ratio": 33.58,
+    "risk_level": "高",
+    "priority_score": 0.99
+   },
+   {
+    "customer_id": 17448,
+    "segment": "流失警戒",
+    "R": 529,
+    "F": 41,
+    "M": 14448.67,
+    "avg_gap_days": 7.0,
+    "overdue_ratio": 75.57,
+    "risk_level": "高",
+    "priority_score": 0.99
+   },
+   {
+    "customer_id": 18008,
+    "segment": "潛力新星",
+    "R": 70,
+    "F": 23,
+    "M": 19759.08,
+    "avg_gap_days": 28.23,
+    "overdue_ratio": 2.48,
+    "risk_level": "中",
+    "priority_score": 0.99
+   },
+   {
+    "customer_id": 15768,
+    "segment": "潛力新星",
+    "R": 116,
+    "F": 34,
+    "M": 15308.89,
+    "avg_gap_days": 18.36,
+    "overdue_ratio": 6.32,
+    "risk_level": "高",
+    "priority_score": 0.99
+   }
+  ]
+ },
+ "cross_sell_pairs": [
+  {
+   "a": "Green Regency Teacup And Saucer",
+   "b": "Roses Regency Teacup And Saucer",
+   "co_orders": 754,
+   "confidence_a_to_b": 0.797,
+   "lift": 27.3
+  },
+  {
+   "a": "Blue 3 Piece Mini Dots Cutlery Set",
+   "b": "Pink 3 Piece Mini Dots Cutlery Set",
+   "co_orders": 618,
+   "confidence_a_to_b": 0.7,
+   "lift": 25.8
+  },
+  {
+   "a": "Red 3 Piece Mini Dots Cutlery Set",
+   "b": "Blue 3 Piece Mini Dots Cutlery Set",
+   "co_orders": 543,
+   "confidence_a_to_b": 0.583,
+   "lift": 24.1
+  },
+  {
+   "a": "Spaceboy Lunch Box",
+   "b": "Dolly Girl Lunch Box",
+   "co_orders": 672,
+   "confidence_a_to_b": 0.606,
+   "lift": 22.2
+  },
+  {
+   "a": "Alarm Clock Bakelike Green",
+   "b": "Alarm Clock Bakelike Red",
+   "co_orders": 700,
+   "confidence_a_to_b": 0.672,
+   "lift": 21.5
+  },
+  {
+   "a": "Red 3 Piece Mini Dots Cutlery Set",
+   "b": "Pink 3 Piece Mini Dots Cutlery Set",
+   "co_orders": 512,
+   "confidence_a_to_b": 0.549,
+   "lift": 20.3
+  },
+  {
+   "a": "Retro Spot Large Milk Jug",
+   "b": "Red Retrospot Small Milk Jug",
+   "co_orders": 437,
+   "confidence_a_to_b": 0.517,
+   "lift": 19.8
+  },
+  {
+   "a": "Plasters In Tin Strongman",
+   "b": "Plasters In Tin Circus Parade",
+   "co_orders": 449,
+   "confidence_a_to_b": 0.518,
+   "lift": 17.2
+  },
+  {
+   "a": "Set Of 20 Vintage Christmas Napkins",
+   "b": "60 Cake Cases Vintage Christmas",
+   "co_orders": 379,
+   "confidence_a_to_b": 0.426,
+   "lift": 17.3
+  },
+  {
+   "a": "Red Retrospot Charlotte Bag",
+   "b": "Charlotte Bag Pink Polkadot",
+   "co_orders": 703,
+   "confidence_a_to_b": 0.47,
+   "lift": 15.5
+  }
+ ],
+ "monthly": [
+  {
+   "m": "2009-12",
+   "revenue": 677916.0,
+   "orders": 1497,
+   "customers": 951
+  },
+  {
+   "m": "2010-01",
+   "revenue": 533713.0,
+   "orders": 959,
+   "customers": 701
+  },
+  {
+   "m": "2010-02",
+   "revenue": 497938.0,
+   "orders": 1093,
+   "customers": 771
+  },
+  {
+   "m": "2010-03",
+   "revenue": 665974.0,
+   "orders": 1509,
+   "customers": 1051
+  },
+  {
+   "m": "2010-04",
+   "revenue": 585127.0,
+   "orders": 1315,
+   "customers": 939
+  },
+  {
+   "m": "2010-05",
+   "revenue": 592734.0,
+   "orders": 1365,
+   "customers": 965
+  },
+  {
+   "m": "2010-06",
+   "revenue": 628809.0,
+   "orders": 1479,
+   "customers": 1034
+  },
+  {
+   "m": "2010-07",
+   "revenue": 581488.0,
+   "orders": 1362,
+   "customers": 924
+  },
+  {
+   "m": "2010-08",
+   "revenue": 594561.0,
+   "orders": 1276,
+   "customers": 910
+  },
+  {
+   "m": "2010-09",
+   "revenue": 805545.0,
+   "orders": 1659,
+   "customers": 1136
+  },
+  {
+   "m": "2010-10",
+   "revenue": 1011557.0,
+   "orders": 2108,
+   "customers": 1492
+  },
+  {
+   "m": "2010-11",
+   "revenue": 1155978.0,
+   "orders": 2570,
+   "customers": 1606
+  },
+  {
+   "m": "2010-12",
+   "revenue": 565200.0,
+   "orders": 1394,
+   "customers": 884
+  },
+  {
+   "m": "2011-01",
+   "revenue": 562683.0,
+   "orders": 983,
+   "customers": 739
+  },
+  {
+   "m": "2011-02",
+   "revenue": 442294.0,
+   "orders": 992,
+   "customers": 757
+  },
+  {
+   "m": "2011-03",
+   "revenue": 583144.0,
+   "orders": 1312,
+   "customers": 973
+  },
+  {
+   "m": "2011-04",
+   "revenue": 454441.0,
+   "orders": 1139,
+   "customers": 853
+  },
+  {
+   "m": "2011-05",
+   "revenue": 659242.0,
+   "orders": 1544,
+   "customers": 1054
+  },
+  {
+   "m": "2011-06",
+   "revenue": 653265.0,
+   "orders": 1390,
+   "customers": 990
+  },
+  {
+   "m": "2011-07",
+   "revenue": 591604.0,
+   "orders": 1321,
+   "customers": 946
+  },
+  {
+   "m": "2011-08",
+   "revenue": 635514.0,
+   "orders": 1267,
+   "customers": 933
+  },
+  {
+   "m": "2011-09",
+   "revenue": 938753.0,
+   "orders": 1739,
+   "customers": 1259
+  },
+  {
+   "m": "2011-10",
+   "revenue": 1002327.0,
+   "orders": 1903,
+   "customers": 1361
+  },
+  {
+   "m": "2011-11",
+   "revenue": 1136534.0,
+   "orders": 2642,
+   "customers": 1660
+  },
+  {
+   "m": "2011-12",
+   "revenue": 512228.0,
+   "orders": 776,
+   "customers": 614
+  }
+ ]
+}
