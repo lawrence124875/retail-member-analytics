@@ -9,9 +9,7 @@ UCI Online Retail II → RFM 6 群、月度 cohort、流失喚回名單、各群
 - `docs/playbook.md`：分群行銷建議、文案、A/B 設計、人工覆核流程
 
 ## 待辦（完成即刪）
-- [ ] 推上 repo，跑 Actions，讀 `output/summary.json`
-- [ ] 以實際數字寫 `docs/playbook.md`
-- [ ] Dashboard artifact
+- [ ] Dashboard artifact（Data type，資料檔＝output/summary.json 轉出的 CSV）
 - [ ] 案例四加入文件 https://claude.ai/artifact/6RkE2HsLg8ZbJVPi57marC
 
 ## 方法備註
