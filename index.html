@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>零售會員分析：RFM 分群、回購與喚回</title>
+<style>:root{--font-anthropic-sans:system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC",sans-serif;
+--font-anthropic-serif:Georgia,"Noto Serif TC","PMingLiU",serif;--color-fg:#1f1e1d;--color-fg-muted:#6b6a68;
+--color-bg:#ffffff;--color-panel:#faf9f7;--color-border-line:#e5e3df;--color-bad:#b42318;--cds-text-secondary:#6b6a68;
+--cds-border:#e5e3df;--cds-surface-popover:#ffffff;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.12);--cds-radius:10px;
+--cds-font-size-title:28px;--cds-font-size-heading:19px;--cds-font-size-body:16px;--cds-font-size-caption:13px;
+--cds-font-weight-medium:600;--cds-gap-xs:6px;--cds-gap-md:12px;--cds-gap-lg:20px;--cds-gap-xl:36px;
+--cds-pad-xs:4px;--cds-pad-sm:8px;--cds-pad-lg:16px}
+body{margin:0;background:var(--color-bg)}#dash-root{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+svg text{font-family:var(--font-anthropic-sans);font-size:12px;fill:var(--color-fg)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--color-border-line);font-size:14px;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums}td.bad{color:var(--color-bad)}.tbl{overflow-x:auto}
+.footer{margin-top:40px;color:var(--color-fg-muted);font-size:13px}</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+</head><body><div id="dash-root">
+<style>
+.rm{font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.rm h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0 0 var(--cds-gap-xs)}
+.rm h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:var(--cds-gap-xl) 0 var(--cds-gap-xs)}
+.rm .lead{font-size:var(--cds-font-size-body);margin:0 0 var(--cds-gap-xs);max-width:60em}
+.rm .muted{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.rm .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md);margin-top:var(--cds-gap-lg)}
+.rm .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.rm .card .lbl{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.rm .card .big{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin-top:var(--cds-gap-xs);display:block}
+.rm .chart{position:relative;min-height:220px;width:100%}
+.rm .chart svg{display:block;width:100%}
+.rm .chart text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption)}
+.rm .chart .val{fill:var(--color-fg)}
+.rm .legend{display:flex;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:var(--cds-gap-xs) 0}
+.rm .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.rm .tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:var(--cds-pad-xs) var(--cds-pad-sm);font-size:var(--cds-font-size-caption);white-space:nowrap;z-index:2}
+.rm .tw{overflow-x:auto}
+.rm table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.rm th,.rm td{text-align:left;padding:var(--cds-pad-xs) var(--cds-pad-sm);border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.rm th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.rm td.n,.rm th.n{text-align:right}
+.rm .bad{color:var(--color-bad)}
+.rm details{margin-top:var(--cds-gap-xl);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.rm details li{margin:var(--cds-gap-xs) 0}
+</style>
+<div class="rm">
+<h1 id="title">零售會員分析：RFM 分群、回購與喚回</h1>
+<p class="lead" id="takeaway"><b data-draw="num" data-source="seg_pct" data-field="cust_pct" data-where="segment=鑽石常客" data-fmt="pct" class="dash-skeleton">—</b> 的會員（鑽石常客）貢獻 <b data-draw="num" data-source="seg_pct" data-field="rev_pct" data-where="segment=鑽石常客" data-fmt="pct" class="dash-skeleton">—</b> 營收；流失風險喚回名單 <b data-draw="num" data-source="kpi" data-field="winback_count" data-row="0" data-fmt="int" class="dash-skeleton">—</b> 人，歷史消費 <b data-draw="num" data-source="kpi" data-field="winback_revenue_at_stake" data-row="0" data-fmt="gbp" class="dash-skeleton">—</b>。</p>
+<p class="muted">資料：UCI Online Retail II（英國線上禮品零售，2009-12～2011-12，金額為英鎊）。由 GitHub Actions 下載與計算。</p>
+
+<div class="tiles" id="kpis">
+ <div class="card" id="k-cust"><div class="lbl">會員數</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="customers" data-row="0" data-fmt="int">—</span></div>
+ <div class="card" id="k-ord"><div class="lbl">訂單數</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="orders" data-row="0" data-fmt="int">—</span></div>
+ <div class="card" id="k-rev"><div class="lbl">營收</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="revenue" data-row="0" data-fmt="gbp">—</span></div>
+ <div class="card" id="k-aov"><div class="lbl">平均客單價</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="aov" data-row="0" data-fmt="gbp0">—</span></div>
+ <div class="card" id="k-rep"><div class="lbl">回購客比率（購買 ≥ 2 次）</div><span class="big dash-skeleton" data-draw="num" data-source="kpi_pct" data-field="repeat_pct" data-row="0" data-fmt="pct">—</span></div>
+</div>
+
+<h2 id="h-share">各群會員占比 vs 營收占比</h2>
+<div class="legend"><span><i class="sw" data-sw="0"></i>會員占比</span><span><i class="sw" data-sw="1"></i>營收占比</span></div>
+<div class="chart" id="c-share" data-draw="share" data-source="seg_pct"></div>
+
+<h2 id="h-ho">分群驗證：各群後 90 天實際回購率</h2>
+<p class="lead">以 <span data-draw="txt" data-source="kpi" data-field="holdout_cutoff" data-row="0">—</span> 為切點：只用之前資料分群，再看之後 90 天誰真的回購。回購率依分群由高到低排列，代表分群有預測力，也是 A/B 測試的基準值。</p>
+<div class="chart" id="c-ho" data-draw="ho" data-source="seg_pct"></div>
+
+<h2 id="h-seg">分群明細與 A/B 樣本數</h2>
+<div class="tw"><table id="t-seg" data-source="segments" data-row-key="segment">
+<thead><tr><th data-field="segment">分群</th><th class="n" data-field="customers">會員數</th><th class="n" data-field="avg_recency_days">距上次購買（天）</th><th class="n" data-field="avg_frequency">購買次數</th><th class="n" data-field="avg_monetary">每人消費（£）</th><th class="n" data-field="avg_order_value">客單價（£）</th><th class="n" data-field="ab_n_per_arm">A/B 每組樣本*</th></tr></thead>
+<tbody data-draw="tseg"></tbody></table></div>
+<p class="muted">* 以 90 天回購率為主要 KPI、偵測 +20% 相對提升所需（α=0.05、檢定力 80%）。鑽石常客基準已高，改以客單價為 KPI。</p>
+
+<h2 id="h-coh">月度 Cohort 回購率（首購月 × 之後第 N 月）</h2>
+<p class="muted">顏色越深＝該月回到店內購買的比例越高。2009-12 組含資料起點前的既有客，回購率偏高。</p>
+<div class="chart" id="c-coh" data-draw="cohort" data-source="cohort"></div>
+
+<h2 id="h-wb">流失風險喚回名單</h2>
+<p class="lead">條件：購買 ≥ 2 次、距上次購買 ≥ 個人平均回購間隔 2 倍且 ≥ 60 天；≥ 4 倍為高風險。依消費與次數排序優先序。</p>
+<div class="tiles" id="wb-tiles">
+ <div class="card"><div class="lbl">喚回名單人數</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="winback_count" data-row="0" data-fmt="int">—</span></div>
+ <div class="card"><div class="lbl">高風險人數</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="winback_high_risk" data-row="0" data-fmt="int">—</span></div>
+ <div class="card"><div class="lbl">名單歷史消費</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="winback_revenue_at_stake" data-row="0" data-fmt="gbp">—</span></div>
+</div>
+<h2 id="h-wbtop">優先喚回前 10 名</h2>
+<div class="tw"><table id="t-wb" data-source="winback_top" data-row-key="customer_id">
+<thead><tr><th data-field="customer_id">會員 ID</th><th data-field="segment">分群</th><th class="n" data-field="days_since">距上次購買（天）</th><th class="n" data-field="orders">購買次數</th><th class="n" data-field="spend">累計消費（£）</th><th class="n" data-field="overdue_ratio">逾期倍數</th><th data-field="risk_level">風險</th></tr></thead>
+<tbody data-draw="twb"></tbody></table></div>
+
+<h2 id="h-act">AI 行銷建議與 A/B 設計（文案須人工覆核後發送）</h2>
+<div class="tw"><table id="t-act" data-source="actions" data-row-key="segment">
+<thead><tr><th data-field="segment">分群</th><th data-field="strategy">策略</th><th data-field="channel">通路</th><th data-field="copy_sample">文案範例</th><th data-field="experiment">A/B 實驗</th><th data-field="primary_kpi">主要 KPI</th></tr></thead>
+<tbody data-draw="tact"></tbody></table></div>
+
+<h2 id="h-xs">交叉銷售組合（共購 ≥ 100 單，依 lift 排序）</h2>
+<div class="tw"><table id="t-xs" data-source="cross_sell" data-row-key="a,b">
+<thead><tr><th data-field="a">商品 A</th><th data-field="b">商品 B</th><th class="n" data-field="co_orders">共購訂單</th><th class="n" data-field="confidence_a_to_b">A→B 信心度</th><th class="n" data-field="lift">Lift</th></tr></thead>
+<tbody data-draw="txs"></tbody></table></div>
+
+<details id="method"><summary>方法與人工覆核流程</summary><ul>
+<li>清理：去重、排除無會員 ID、取消單（C 開頭）、非正數量／價格、運費與手續費等非商品代碼。</li>
+<li>RFM：R／F／M 各分五等分；FM＝(F＋M)/2。鑽石常客 R≥4 且 FM≥4；新手上路 R≥4 且只買 1 次；潛力新星 R≥3 且 FM≥2.5；流失警戒 R≤2 且 FM≥3；沉睡會員其餘 R≤2；其餘為一般穩定。</li>
+<li>人工覆核：① 折扣與期限對照活動檔 ② 法規（退訂、禁用誇大詞）③ 品牌語氣 ④ 排除近 30 天已觸達、退訂、客訴中會員 ⑤ 撰稿人＋品牌/法務雙人簽核，修改處回饋提示詞。</li>
+<li>A/B：依會員 ID 隨機分組，控制組不發或發原版；護欄指標為退訂率、客訴率、毛利率。增量營收＝（實驗組－對照組每人營收）× 人數－優惠成本。</li>
+<li>程式與完整 playbook：github.com/lawrence124875/retail-member-analytics</li>
+</ul></details>
+</div>
+<p class="footer">資料：UCI Online Retail II（公開資料集）。程式與完整 playbook：<a href="https://github.com/lawrence124875/retail-member-analytics">github.com/lawrence124875/retail-member-analytics</a></p>
+</div>
+<script>const RAW = {"actions": [{"segment": "鑽石常客", "strategy": "不打折；專屬權益、新品搶先、組合加購", "channel": "App 推播", "copy_sample": "「{姓名}，感謝您一路相挺！本週新品搶先看，VIP 專屬組合加購價只到週日。」", "experiment": "專屬組合加購 vs 一般新品通知", "primary_kpi": "客單價"}, {"segment": "潛力新星", "strategy": "升級誘因：滿額門檻、第 N 單禮", "channel": "簡訊", "copy_sample": "「{姓名}您好，本月再消費滿 $1", "experiment": "500 即升級金卡，享全年免運。」", "primary_kpi": "升級門檻簡訊 vs 不發", "null": ["90 天回購率"]}, {"segment": "新手上路", "strategy": "首購後 14 天內推第二單", "channel": "簡訊", "copy_sample": "「謝謝您第一次選擇我們！第二筆訂單折 $100，7 天內有效。」", "experiment": "第二單券 vs 不發", "primary_kpi": "第二單轉換率"}, {"segment": "流失警戒", "strategy": "高價值喚回：常買品類＋限時券", "channel": "簡訊", "copy_sample": "「{姓名}好久不見！您常買的{品類}有新款，回來購物享 85 折，限 72 小時。」", "experiment": "85 折限時 vs 無折扣提醒", "primary_kpi": "喚回率"}, {"segment": "沉睡會員", "strategy": "低成本自動化喚回；無反應降頻", "channel": "EDM", "copy_sample": "主旨「我們幫您留了一份禮物」，附 $150 回歸券與熱銷前 5 名", "experiment": "$150 回歸券 vs 不發", "primary_kpi": "喚回率"}, {"segment": "一般穩定", "strategy": "交叉銷售組合推薦", "channel": "購物車／結帳頁", "copy_sample": "「買茶杯組的人，8 成也會帶走另一色款——加購第二組 9 折。」", "experiment": "組合加購 vs 單品推薦", "primary_kpi": "客單價"}], "cohort": [{"cohort": "2009-12", "size": "951", "month": "0", "rate": "1.0"}, {"cohort": "2009-12", "size": "951", "month": "1", "rate": "0.3502"}, {"cohort": "2009-12", "size": "951", "month": "2", "rate": "0.3333"}, {"cohort": "2009-12", "size": "951", "month": "3", "rate": "0.4248"}, {"cohort": "2009-12", "size": "951", "month": "4", "rate": "0.3785"}, {"cohort": "2009-12", "size": "951", "month": "5", "rate": "0.3596"}, {"cohort": "2009-12", "size": "951", "month": "6", "rate": "0.3764"}, {"cohort": "2009-12", "size": "951", "month": "7", "rate": "0.3438"}, {"cohort": "2009-12", "size": "951", "month": "8", "rate": "0.3375"}, {"cohort": "2009-12", "size": "951", "month": "9", "rate": "0.3617"}, {"cohort": "2009-12", "size": "951", "month": "10", "rate": "0.4217"}, {"cohort": "2009-12", "size": "951", "month": "11", "rate": "0.4963"}, {"cohort": "2009-12", "size": "951", "month": "12", "rate": "0.3764"}, {"cohort": "2010-01", "size": "368", "month": "0", "rate": "1.0"}, {"cohort": "2010-01", "size": "368", "month": "1", "rate": "0.2147"}, {"cohort": "2010-01", "size": "368", "month": "2", "rate": "0.3207"}, {"cohort": "2010-01", "size": "368", "month": "3", "rate": "0.3152"}, {"cohort": "2010-01", "size": "368", "month": "4", "rate": "0.2717"}, {"cohort": "2010-01", "size": "368", "month": "5", "rate": "0.3098"}, {"cohort": "2010-01", "size": "368", "month": "6", "rate": "0.269"}, {"cohort": "2010-01", "size": "368", "month": "7", "rate": "0.2337"}, {"cohort": "2010-01", "size": "368", "month": "8", "rate": "0.2853"}, {"cohort": "2010-01", "size": "368", "month": "9", "rate": "0.3261"}, {"cohort": "2010-01", "size": "368", "month": "10", "rate": "0.3098"}, {"cohort": "2010-01", "size": "368", "month": "11", "rate": "0.1793"}, {"cohort": "2010-01", "size": "368", "month": "12", "rate": "0.2283"}, {"cohort": "2010-02", "size": "375", "month": "0", "rate": "1.0"}, {"cohort": "2010-02", "size": "375", "month": "1", "rate": "0.2347"}, {"cohort": "2010-02", "size": "375", "month": "2", "rate": "0.2267"}, {"cohort": "2010-02", "size": "375", "month": "3", "rate": "0.2933"}, {"cohort": "2010-02", "size": "375", "month": "4", "rate": "0.2453"}, {"cohort": "2010-02", "size": "375", "month": "5", "rate": "0.1973"}, {"cohort": "2010-02", "size": "375", "month": "6", "rate": "0.192"}, {"cohort": "2010-02", "size": "375", "month": "7", "rate": "0.288"}, {"cohort": "2010-02", "size": "375", "month": "8", "rate": "0.256"}, {"cohort": "2010-02", "size": "375", "month": "9", "rate": "0.2773"}, {"cohort": "2010-02", "size": "375", "month": "10", "rate": "0.1147"}, {"cohort": "2010-02", "size": "375", "month": "11", "rate": "0.1253"}, {"cohort": "2010-02", "size": "375", "month": "12", "rate": "0.152"}, {"cohort": "2010-03", "size": "441", "month": "0", "rate": "1.0"}, {"cohort": "2010-03", "size": "441", "month": "1", "rate": "0.1905"}, {"cohort": "2010-03", "size": "441", "month": "2", "rate": "0.2313"}, {"cohort": "2010-03", "size": "441", "month": "3", "rate": "0.2426"}, {"cohort": "2010-03", "size": "441", "month": "4", "rate": "0.2313"}, {"cohort": "2010-03", "size": "441", "month": "5", "rate": "0.2041"}, {"cohort": "2010-03", "size": "441", "month": "6", "rate": "0.2472"}, {"cohort": "2010-03", "size": "441", "month": "7", "rate": "0.3061"}, {"cohort": "2010-03", "size": "441", "month": "8", "rate": "0.2766"}, {"cohort": "2010-03", "size": "441", "month": "9", "rate": "0.1088"}, {"cohort": "2010-03", "size": "441", "month": "10", "rate": "0.1156"}, {"cohort": "2010-03", "size": "441", "month": "11", "rate": "0.1451"}, {"cohort": "2010-03", "size": "441", "month": "12", "rate": "0.1995"}, {"cohort": "2010-04", "size": "294", "month": "0", "rate": "1.0"}, {"cohort": "2010-04", "size": "294", "month": "1", "rate": "0.1905"}, {"cohort": "2010-04", "size": "294", "month": "2", "rate": "0.1905"}, {"cohort": "2010-04", "size": "294", "month": "3", "rate": "0.1599"}, {"cohort": "2010-04", "size": "294", "month": "4", "rate": "0.1837"}, {"cohort": "2010-04", "size": "294", "month": "5", "rate": "0.2211"}, {"cohort": "2010-04", "size": "294", "month": "6", "rate": "0.2755"}, {"cohort": "2010-04", "size": "294", "month": "7", "rate": "0.2653"}, {"cohort": "2010-04", "size": "294", "month": "8", "rate": "0.1054"}, {"cohort": "2010-04", "size": "294", "month": "9", "rate": "0.1088"}, {"cohort": "2010-04", "size": "294", "month": "10", "rate": "0.0748"}, {"cohort": "2010-04", "size": "294", "month": "11", "rate": "0.1395"}, {"cohort": "2010-04", "size": "294", "month": "12", "rate": "0.1429"}, {"cohort": "2010-05", "size": "255", "month": "0", "rate": "1.0"}, {"cohort": "2010-05", "size": "255", "month": "1", "rate": "0.1569"}, {"cohort": "2010-05", "size": "255", "month": "2", "rate": "0.1686"}, {"cohort": "2010-05", "size": "255", "month": "3", "rate": "0.1765"}, {"cohort": "2010-05", "size": "255", "month": "4", "rate": "0.1765"}, {"cohort": "2010-05", "size": "255", "month": "5", "rate": "0.2549"}, {"cohort": "2010-05", "size": "255", "month": "6", "rate": "0.2118"}, {"cohort": "2010-05", "size": "255", "month": "7", "rate": "0.1255"}, {"cohort": "2010-05", "size": "255", "month": "8", "rate": "0.0588"}, {"cohort": "2010-05", "size": "255", "month": "9", "rate": "0.0824"}, {"cohort": "2010-05", "size": "255", "month": "10", "rate": "0.1137"}, {"cohort": "2010-05", "size": "255", "month": "11", "rate": "0.1333"}, {"cohort": "2010-05", "size": "255", "month": "12", "rate": "0.1529"}, {"cohort": "2010-06", "size": "267", "month": "0", "rate": "1.0"}, {"cohort": "2010-06", "size": "267", "month": "1", "rate": "0.176"}, {"cohort": "2010-06", "size": "267", "month": "2", "rate": "0.1873"}, {"cohort": "2010-06", "size": "267", "month": "3", "rate": "0.206"}, {"cohort": "2010-06", "size": "267", "month": "4", "rate": "0.2322"}, {"cohort": "2010-06", "size": "267", "month": "5", "rate": "0.2846"}, {"cohort": "2010-06", "size": "267", "month": "6", "rate": "0.1273"}, {"cohort": "2010-06", "size": "267", "month": "7", "rate": "0.0899"}, {"cohort": "2010-06", "size": "267", "month": "8", "rate": "0.0824"}, {"cohort": "2010-06", "size": "267", "month": "9", "rate": "0.1124"}, {"cohort": "2010-06", "size": "267", "month": "10", "rate": "0.1049"}, {"cohort": "2010-06", "size": "267", "month": "11", "rate": "0.1386"}, {"cohort": "2010-06", "size": "267", "month": "12", "rate": "0.1498"}, {"cohort": "2010-07", "size": "185", "month": "0", "rate": "1.0"}, {"cohort": "2010-07", "size": "185", "month": "1", "rate": "0.1568"}, {"cohort": "2010-07", "size": "185", "month": "2", "rate": "0.1838"}, {"cohort": "2010-07", "size": "185", "month": "3", "rate": "0.2973"}, {"cohort": "2010-07", "size": "185", "month": "4", "rate": "0.2919"}, {"cohort": "2010-07", "size": "185", "month": "5", "rate": "0.1405"}, {"cohort": "2010-07", "size": "185", "month": "6", "rate": "0.1135"}, {"cohort": "2010-07", "size": "185", "month": "7", "rate": "0.1459"}, {"cohort": "2010-07", "size": "185", "month": "8", "rate": "0.1459"}, {"cohort": "2010-07", "size": "185", "month": "9", "rate": "0.1135"}, {"cohort": "2010-07", "size": "185", "month": "10", "rate": "0.1351"}, {"cohort": "2010-07", "size": "185", "month": "11", "rate": "0.1459"}, {"cohort": "2010-07", "size": "185", "month": "12", "rate": "0.1297"}, {"cohort": "2010-08", "size": "163", "month": "0", "rate": "1.0"}, {"cohort": "2010-08", "size": "163", "month": "1", "rate": "0.1963"}, {"cohort": "2010-08", "size": "163", "month": "2", "rate": "0.2883"}, {"cohort": "2010-08", "size": "163", "month": "3", "rate": "0.3252"}, {"cohort": "2010-08", "size": "163", "month": "4", "rate": "0.1656"}, {"cohort": "2010-08", "size": "163", "month": "5", "rate": "0.1166"}, {"cohort": "2010-08", "size": "163", "month": "6", "rate": "0.0982"}, {"cohort": "2010-08", "size": "163", "month": "7", "rate": "0.1288"}, {"cohort": "2010-08", "size": "163", "month": "8", "rate": "0.135"}, {"cohort": "2010-08", "size": "163", "month": "9", "rate": "0.1288"}, {"cohort": "2010-08", "size": "163", "month": "10", "rate": "0.1288"}, {"cohort": "2010-08", "size": "163", "month": "11", "rate": "0.1166"}, {"cohort": "2010-08", "size": "163", "month": "12", "rate": "0.1472"}, {"cohort": "2010-09", "size": "239", "month": "0", "rate": "1.0"}, {"cohort": "2010-09", "size": "239", "month": "1", "rate": "0.2301"}, {"cohort": "2010-09", "size": "239", "month": "2", "rate": "0.2343"}, {"cohort": "2010-09", "size": "239", "month": "3", "rate": "0.1297"}, {"cohort": "2010-09", "size": "239", "month": "4", "rate": "0.0879"}, {"cohort": "2010-09", "size": "239", "month": "5", "rate": "0.1046"}, {"cohort": "2010-09", "size": "239", "month": "6", "rate": "0.1381"}, {"cohort": "2010-09", "size": "239", "month": "7", "rate": "0.0962"}, {"cohort": "2010-09", "size": "239", "month": "8", "rate": "0.1297"}, {"cohort": "2010-09", "size": "239", "month": "9", "rate": "0.1297"}, {"cohort": "2010-09", "size": "239", "month": "10", "rate": "0.1213"}, {"cohort": "2010-09", "size": "239", "month": "11", "rate": "0.1004"}, {"cohort": "2010-09", "size": "239", "month": "12", "rate": "0.2259"}, {"cohort": "2010-10", "size": "375", "month": "0", "rate": "1.0"}, {"cohort": "2010-10", "size": "375", "month": "1", "rate": "0.2587"}, {"cohort": "2010-10", "size": "375", "month": "2", "rate": "0.1467"}, {"cohort": "2010-10", "size": "375", "month": "3", "rate": "0.1253"}, {"cohort": "2010-10", "size": "375", "month": "4", "rate": "0.088"}, {"cohort": "2010-10", "size": "375", "month": "5", "rate": "0.0827"}, {"cohort": "2010-10", "size": "375", "month": "6", "rate": "0.1307"}, {"cohort": "2010-10", "size": "375", "month": "7", "rate": "0.1387"}, {"cohort": "2010-10", "size": "375", "month": "8", "rate": "0.1067"}, {"cohort": "2010-10", "size": "375", "month": "9", "rate": "0.0933"}, {"cohort": "2010-10", "size": "375", "month": "10", "rate": "0.1067"}, {"cohort": "2010-10", "size": "375", "month": "11", "rate": "0.128"}, {"cohort": "2010-10", "size": "375", "month": "12", "rate": "0.192"}, {"cohort": "2010-11", "size": "326", "month": "0", "rate": "1.0"}, {"cohort": "2010-11", "size": "326", "month": "1", "rate": "0.1748"}, {"cohort": "2010-11", "size": "326", "month": "2", "rate": "0.0951"}, {"cohort": "2010-11", "size": "326", "month": "3", "rate": "0.0951"}, {"cohort": "2010-11", "size": "326", "month": "4", "rate": "0.0767"}, {"cohort": "2010-11", "size": "326", "month": "5", "rate": "0.089"}, {"cohort": "2010-11", "size": "326", "month": "6", "rate": "0.1288"}, {"cohort": "2010-11", "size": "326", "month": "7", "rate": "0.1012"}, {"cohort": "2010-11", "size": "326", "month": "8", "rate": "0.0859"}, {"cohort": "2010-11", "size": "326", "month": "9", "rate": "0.092"}, {"cohort": "2010-11", "size": "326", "month": "10", "rate": "0.1104"}, {"cohort": "2010-11", "size": "326", "month": "11", "rate": "0.1472"}, {"cohort": "2010-11", "size": "326", "month": "12", "rate": "0.2515"}, {"cohort": "2010-12", "size": "76", "month": "0", "rate": "1.0"}, {"cohort": "2010-12", "size": "76", "month": "1", "rate": "0.0921"}, {"cohort": "2010-12", "size": "76", "month": "2", "rate": "0.0526"}, {"cohort": "2010-12", "size": "76", "month": "3", "rate": "0.0921"}, {"cohort": "2010-12", "size": "76", "month": "4", "rate": "0.1184"}, {"cohort": "2010-12", "size": "76", "month": "5", "rate": "0.0658"}, {"cohort": "2010-12", "size": "76", "month": "6", "rate": "0.0526"}, {"cohort": "2010-12", "size": "76", "month": "7", "rate": "0.0921"}, {"cohort": "2010-12", "size": "76", "month": "8", "rate": "0.0526"}, {"cohort": "2010-12", "size": "76", "month": "9", "rate": "0.0263"}, {"cohort": "2010-12", "size": "76", "month": "10", "rate": "0.0921"}, {"cohort": "2010-12", "size": "76", "month": "11", "rate": "0.1974"}, {"cohort": "2010-12", "size": "76", "month": "12", "rate": "0.0263"}, {"cohort": "2011-01", "size": "72", "month": "0", "rate": "1.0"}, {"cohort": "2011-01", "size": "72", "month": "1", "rate": "0.1667"}, {"cohort": "2011-01", "size": "72", "month": "2", "rate": "0.2222"}, {"cohort": "2011-01", "size": "72", "month": "3", "rate": "0.1944"}, {"cohort": "2011-01", "size": "72", "month": "4", "rate": "0.2222"}, {"cohort": "2011-01", "size": "72", "month": "5", "rate": "0.1528"}, {"cohort": "2011-01", "size": "72", "month": "6", "rate": "0.1528"}, {"cohort": "2011-01", "size": "72", "month": "7", "rate": "0.125"}, {"cohort": "2011-01", "size": "72", "month": "8", "rate": "0.1111"}, {"cohort": "2011-01", "size": "72", "month": "9", "rate": "0.2083"}, {"cohort": "2011-01", "size": "72", "month": "10", "rate": "0.25"}, {"cohort": "2011-01", "size": "72", "month": "11", "rate": "0.1111"}, {"cohort": "2011-02", "size": "125", "month": "0", "rate": "1.0"}, {"cohort": "2011-02", "size": "125", "month": "1", "rate": "0.16"}, {"cohort": "2011-02", "size": "125", "month": "2", "rate": "0.16"}, {"cohort": "2011-02", "size": "125", "month": "3", "rate": "0.184"}, {"cohort": "2011-02", "size": "125", "month": "4", "rate": "0.216"}, {"cohort": "2011-02", "size": "125", "month": "5", "rate": "0.16"}, {"cohort": "2011-02", "size": "125", "month": "6", "rate": "0.16"}, {"cohort": "2011-02", "size": "125", "month": "7", "rate": "0.152"}, {"cohort": "2011-02", "size": "125", "month": "8", "rate": "0.152"}, {"cohort": "2011-02", "size": "125", "month": "9", "rate": "0.184"}, {"cohort": "2011-02", "size": "125", "month": "10", "rate": "0.064"}, {"cohort": "2011-03", "size": "179", "month": "0", "rate": "1.0"}, {"cohort": "2011-03", "size": "179", "month": "1", "rate": "0.1788"}, {"cohort": "2011-03", "size": "179", "month": "2", "rate": "0.2179"}, {"cohort": "2011-03", "size": "179", "month": "3", "rate": "0.2011"}, {"cohort": "2011-03", "size": "179", "month": "4", "rate": "0.2235"}, {"cohort": "2011-03", "size": "179", "month": "5", "rate": "0.1508"}, {"cohort": "2011-03", "size": "179", "month": "6", "rate": "0.2067"}, {"cohort": "2011-03", "size": "179", "month": "7", "rate": "0.2011"}, {"cohort": "2011-03", "size": "179", "month": "8", "rate": "0.2402"}, {"cohort": "2011-03", "size": "179", "month": "9", "rate": "0.095"}, {"cohort": "2011-04", "size": "106", "month": "0", "rate": "1.0"}, {"cohort": "2011-04", "size": "106", "month": "1", "rate": "0.2453"}, {"cohort": "2011-04", "size": "106", "month": "2", "rate": "0.1981"}, {"cohort": "2011-04", "size": "106", "month": "3", "rate": "0.1981"}, {"cohort": "2011-04", "size": "106", "month": "4", "rate": "0.1792"}, {"cohort": "2011-04", "size": "106", "month": "5", "rate": "0.2358"}, {"cohort": "2011-04", "size": "106", "month": "6", "rate": "0.1792"}, {"cohort": "2011-04", "size": "106", "month": "7", "rate": "0.2547"}, {"cohort": "2011-04", "size": "106", "month": "8", "rate": "0.1132"}, {"cohort": "2011-05", "size": "111", "month": "0", "rate": "1.0"}, {"cohort": "2011-05", "size": "111", "month": "1", "rate": "0.2342"}, {"cohort": "2011-05", "size": "111", "month": "2", "rate": "0.2432"}, {"cohort": "2011-05", "size": "111", "month": "3", "rate": "0.1622"}, {"cohort": "2011-05", "size": "111", "month": "4", "rate": "0.2162"}, {"cohort": "2011-05", "size": "111", "month": "5", "rate": "0.2072"}, {"cohort": "2011-05", "size": "111", "month": "6", "rate": "0.2613"}, {"cohort": "2011-05", "size": "111", "month": "7", "rate": "0.1171"}, {"cohort": "2011-06", "size": "108", "month": "0", "rate": "1.0"}, {"cohort": "2011-06", "size": "108", "month": "1", "rate": "0.2315"}, {"cohort": "2011-06", "size": "108", "month": "2", "rate": "0.213"}, {"cohort": "2011-06", "size": "108", "month": "3", "rate": "0.2685"}, {"cohort": "2011-06", "size": "108", "month": "4", "rate": "0.2037"}, {"cohort": "2011-06", "size": "108", "month": "5", "rate": "0.2778"}, {"cohort": "2011-06", "size": "108", "month": "6", "rate": "0.0833"}, {"cohort": "2011-07", "size": "101", "month": "0", "rate": "1.0"}, {"cohort": "2011-07", "size": "101", "month": "1", "rate": "0.2079"}, {"cohort": "2011-07", "size": "101", "month": "2", "rate": "0.297"}, {"cohort": "2011-07", "size": "101", "month": "3", "rate": "0.2772"}, {"cohort": "2011-07", "size": "101", "month": "4", "rate": "0.3465"}, {"cohort": "2011-07", "size": "101", "month": "5", "rate": "0.1584"}, {"cohort": "2011-08", "size": "107", "month": "0", "rate": "1.0"}, {"cohort": "2011-08", "size": "107", "month": "1", "rate": "0.2617"}, {"cohort": "2011-08", "size": "107", "month": "2", "rate": "0.2991"}, {"cohort": "2011-08", "size": "107", "month": "3", "rate": "0.2617"}, {"cohort": "2011-08", "size": "107", "month": "4", "rate": "0.1682"}, {"cohort": "2011-09", "size": "188", "month": "0", "rate": "1.0"}, {"cohort": "2011-09", "size": "188", "month": "1", "rate": "0.2713"}, {"cohort": "2011-09", "size": "188", "month": "2", "rate": "0.3777"}, {"cohort": "2011-09", "size": "188", "month": "3", "rate": "0.1489"}, {"cohort": "2011-10", "size": "221", "month": "0", "rate": "1.0"}, {"cohort": "2011-10", "size": "221", "month": "1", "rate": "0.3167"}, {"cohort": "2011-10", "size": "221", "month": "2", "rate": "0.1584"}, {"cohort": "2011-11", "size": "191", "month": "0", "rate": "1.0"}, {"cohort": "2011-11", "size": "191", "month": "1", "rate": "0.1414"}, {"cohort": "2011-12", "size": "28", "month": "0", "rate": "1.0"}], "cross_sell": [{"a": "Green Regency Teacup And Saucer", "b": "Roses Regency Teacup And Saucer", "co_orders": "754", "confidence_a_to_b": "0.797", "lift": "27.3"}, {"a": "Blue 3 Piece Mini Dots Cutlery Set", "b": "Pink 3 Piece Mini Dots Cutlery Set", "co_orders": "618", "confidence_a_to_b": "0.7", "lift": "25.8"}, {"a": "Red 3 Piece Mini Dots Cutlery Set", "b": "Blue 3 Piece Mini Dots Cutlery Set", "co_orders": "543", "confidence_a_to_b": "0.583", "lift": "24.1"}, {"a": "Spaceboy Lunch Box", "b": "Dolly Girl Lunch Box", "co_orders": "672", "confidence_a_to_b": "0.606", "lift": "22.2"}, {"a": "Alarm Clock Bakelike Green", "b": "Alarm Clock Bakelike Red", "co_orders": "700", "confidence_a_to_b": "0.672", "lift": "21.5"}, {"a": "Red 3 Piece Mini Dots Cutlery Set", "b": "Pink 3 Piece Mini Dots Cutlery Set", "co_orders": "512", "confidence_a_to_b": "0.549", "lift": "20.3"}, {"a": "Retro Spot Large Milk Jug", "b": "Red Retrospot Small Milk Jug", "co_orders": "437", "confidence_a_to_b": "0.517", "lift": "19.8"}, {"a": "Plasters In Tin Strongman", "b": "Plasters In Tin Circus Parade", "co_orders": "449", "confidence_a_to_b": "0.518", "lift": "17.2"}], "kpi": [{"customers": "5852", "orders": "36594", "revenue": "17068568.0", "aov": "466.4", "repeat_customer_rate": "0.7235", "period_start": "2009-12-01", "period_end": "2011-12-09", "winback_count": "1172", "winback_high_risk": "746", "winback_revenue_at_stake": "2274282.0", "holdout_cutoff": "2011-09-11"}], "monthly": [{"m": "2009-12", "revenue": "677916.0", "orders": "1497", "customers": "951"}, {"m": "2010-01", "revenue": "533713.0", "orders": "959", "customers": "701"}, {"m": "2010-02", "revenue": "497938.0", "orders": "1093", "customers": "771"}, {"m": "2010-03", "revenue": "665974.0", "orders": "1509", "customers": "1051"}, {"m": "2010-04", "revenue": "585127.0", "orders": "1315", "customers": "939"}, {"m": "2010-05", "revenue": "592734.0", "orders": "1365", "customers": "965"}, {"m": "2010-06", "revenue": "628809.0", "orders": "1479", "customers": "1034"}, {"m": "2010-07", "revenue": "581488.0", "orders": "1362", "customers": "924"}, {"m": "2010-08", "revenue": "594561.0", "orders": "1276", "customers": "910"}, {"m": "2010-09", "revenue": "805545.0", "orders": "1659", "customers": "1136"}, {"m": "2010-10", "revenue": "1011557.0", "orders": "2108", "customers": "1492"}, {"m": "2010-11", "revenue": "1155978.0", "orders": "2570", "customers": "1606"}, {"m": "2010-12", "revenue": "565200.0", "orders": "1394", "customers": "884"}, {"m": "2011-01", "revenue": "562683.0", "orders": "983", "customers": "739"}, {"m": "2011-02", "revenue": "442294.0", "orders": "992", "customers": "757"}, {"m": "2011-03", "revenue": "583144.0", "orders": "1312", "customers": "973"}, {"m": "2011-04", "revenue": "454441.0", "orders": "1139", "customers": "853"}, {"m": "2011-05", "revenue": "659242.0", "orders": "1544", "customers": "1054"}, {"m": "2011-06", "revenue": "653265.0", "orders": "1390", "customers": "990"}, {"m": "2011-07", "revenue": "591604.0", "orders": "1321", "customers": "946"}, {"m": "2011-08", "revenue": "635514.0", "orders": "1267", "customers": "933"}, {"m": "2011-09", "revenue": "938753.0", "orders": "1739", "customers": "1259"}, {"m": "2011-10", "revenue": "1002327.0", "orders": "1903", "customers": "1361"}, {"m": "2011-11", "revenue": "1136534.0", "orders": "2642", "customers": "1660"}, {"m": "2011-12", "revenue": "512228.0", "orders": "776", "customers": "614"}], "segments": [{"segment": "鑽石常客", "segment_en": "Champions", "customers": "1304", "customer_share": "0.2228", "revenue": "11695554.0", "revenue_share": "0.6852", "avg_recency_days": "19.7", "avg_frequency": "16.83", "avg_monetary": "8969.0", "avg_order_value": "455.2", "repurchase_rate_90d": "0.7953", "ab_n_per_arm": "67"}, {"segment": "潛力新星", "segment_en": "Potential Loyalists", "customers": "1522", "customer_share": "0.2601", "revenue": "2931691.0", "revenue_share": "0.1718", "avg_recency_days": "70.4", "avg_frequency": "5.06", "avg_monetary": "1926.2", "avg_order_value": "431.7", "repurchase_rate_90d": "0.494", "ab_n_per_arm": "398"}, {"segment": "新手上路", "segment_en": "New Customers", "customers": "240", "customer_share": "0.041", "revenue": "84035.0", "revenue_share": "0.0049", "avg_recency_days": "30.0", "avg_frequency": "1.0", "avg_monetary": "350.1", "avg_order_value": "350.1", "repurchase_rate_90d": "0.4603", "ab_n_per_arm": "462"}, {"segment": "流失警戒", "segment_en": "At Risk", "customers": "683", "customer_share": "0.1167", "revenue": "1641300.0", "revenue_share": "0.0962", "avg_recency_days": "363.7", "avg_frequency": "5.42", "avg_monetary": "2403.1", "avg_order_value": "535.0", "repurchase_rate_90d": "0.3079", "ab_n_per_arm": "927"}, {"segment": "沉睡會員", "segment_en": "Hibernating", "customers": "1658", "customer_share": "0.2833", "revenue": "574753.0", "revenue_share": "0.0337", "avg_recency_days": "450.1", "avg_frequency": "1.4", "avg_monetary": "346.7", "avg_order_value": "268.4", "repurchase_rate_90d": "0.1718", "ab_n_per_arm": "2037"}, {"segment": "一般穩定", "segment_en": "Need Attention", "customers": "445", "customer_share": "0.076", "revenue": "141235.0", "revenue_share": "0.0083", "avg_recency_days": "82.7", "avg_frequency": "1.55", "avg_monetary": "317.4", "avg_order_value": "234.7", "repurchase_rate_90d": "0.2874", "ab_n_per_arm": "1027"}], "winback_top": [{"customer_id": "13093", "segment": "流失警戒", "days_since": "276", "orders": "55", "spend": "54144", "overdue_ratio": "34.11", "risk_level": "高"}, {"customer_id": "17850", "segment": "流失警戒", "days_since": "372", "orders": "155", "spend": "51209", "overdue_ratio": "53.14", "risk_level": "高"}, {"customer_id": "16754", "segment": "流失警戒", "days_since": "372", "orders": "29", "spend": "65500", "overdue_ratio": "40.06", "risk_level": "高"}, {"customer_id": "14952", "segment": "潛力新星", "days_since": "60", "orders": "32", "spend": "17629", "overdue_ratio": "2.79", "risk_level": "中"}, {"customer_id": "16553", "segment": "潛力新星", "days_since": "163", "orders": "33", "spend": "16584", "overdue_ratio": "10.56", "risk_level": "高"}, {"customer_id": "12482", "segment": "流失警戒", "days_since": "576", "orders": "27", "spend": "21942", "overdue_ratio": "82.29", "risk_level": "高"}, {"customer_id": "13564", "segment": "流失警戒", "days_since": "354", "orders": "36", "spend": "15880", "overdue_ratio": "33.58", "risk_level": "高"}, {"customer_id": "17448", "segment": "流失警戒", "days_since": "529", "orders": "41", "spend": "14449", "overdue_ratio": "75.57", "risk_level": "高"}, {"customer_id": "18008", "segment": "潛力新星", "days_since": "70", "orders": "23", "spend": "19759", "overdue_ratio": "2.48", "risk_level": "中"}, {"customer_id": "15768", "segment": "潛力新星", "days_since": "116", "orders": "34", "spend": "15309", "overdue_ratio": "6.32", "risk_level": "高"}]};
+const calcs = {}, draws = {};
+window.dash = {
+  colors: ['#2f6fb0', '#d97a3a', '#5a9e6f', '#9b6bb3', '#c9a227', '#6b6a68'],
+  calc(id, o) { calcs[id] = o; },
+  data(id) {
+    if (RAW[id]) { const d = RAW[id].slice(); d.columns = Object.keys(RAW[id][0] || {}); return {status: 'ok', data: d}; }
+    if (calcs[id]) { const c = calcs[id]; return {status: 'ok', data: c.fn(...c.inputs.map((i) => RAW[i]))}; }
+    return {status: 'missing', data: []};
+  },
+  draw(name, fn) { draws[name] = fn; document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => fn(el)); },
+};
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => {
+  Object.entries(draws).forEach(([n, fn]) => document.querySelectorAll('[data-draw="' + n + '"]').forEach((el) => fn(el)));
+}, 150); });</script>
+<script>
+dash.calc('seg_pct', {inputs: ['segments'], title: '分群占比與回購率（%）', description: '把會員占比、營收占比、90 天回購率換成百分比',
+  fn: (segments) => segments.map((r) => ({segment: r.segment, cust_pct: Math.round(r.customer_share * 1000) / 10, rev_pct: Math.round(r.revenue_share * 1000) / 10, ho_pct: Math.round(r.repurchase_rate_90d * 1000) / 10}))});
+dash.calc('kpi_pct', {inputs: ['kpi'], title: '回購客比率（%）', description: '購買 2 次以上會員占比，換成百分比',
+  fn: (kpi) => kpi.map((r) => ({repeat_pct: Math.round(r.repeat_customer_rate * 1000) / 10}))});
+
+window.rmFmt = (v, f) => {
+  if (v === null || v === undefined || v === '') return '—';
+  const n = +v;
+  if (f === 'int') return d3.format(',')(n);
+  if (f === 'gbp') return '£' + d3.format('.3~s')(n).replace('G', 'B');
+  if (f === 'gbp0') return '£' + d3.format(',.0f')(n);
+  if (f === 'pct') return d3.format('.1f')(n) + '%';
+  if (f === 'd1') return d3.format(',.1f')(n);
+  if (f === 'd2') return d3.format('.2f')(n);
+  return String(v);
+};
+window.rmRow = (el, d) => {
+  if (el.dataset.where) { const i = el.dataset.where.indexOf('='); const c = el.dataset.where.slice(0, i), v = decodeURIComponent(el.dataset.where.slice(i + 1)); return d.find((r) => String(r[c]) === v); }
+  return d[+(el.dataset.row || 0)];
+};
+window.rmTip = (el) => {
+  let t = el.querySelector(':scope > .tip');
+  if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; el.appendChild(t); }
+  return {show(ev, text) { const b = el.getBoundingClientRect(); t.textContent = text; t.hidden = false; const x = Math.min(ev.clientX - b.left + 10, b.width - t.offsetWidth - 4); t.style.left = Math.max(0, x) + 'px'; t.style.top = (ev.clientY - b.top + 12) + 'px'; }, hide() { t.hidden = true; }};
+};
+
+document.querySelectorAll('.rm [data-sw]').forEach((s) => { s.style.background = dash.colors[+s.dataset.sw]; });
+
+dash.draw('num', (el) => {
+  const d = dash.data(el.dataset.source);
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'error' ? '載入失敗' : '—'; return; }
+  const r = window.rmRow(el, d.data);
+  el.textContent = window.rmFmt(r ? r[el.dataset.field] : null, el.dataset.fmt);
+});
+dash.draw('txt', (el) => {
+  const d = dash.data(el.dataset.source);
+  if (d.status !== 'ok') { el.textContent = '—'; return; }
+  const r = window.rmRow(el, d.data); el.textContent = r ? String(r[el.dataset.field]) : '—';
+});
+
+function hbars(el, rows, keys, max, label) {
+  el.replaceChildren();
+  const W = el.clientWidth || 600, rowH = keys.length * 16 + 14, H = rows.length * rowH + 8;
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', label);
+  const lab = svg.append('g');
+  let lw = 0;
+  rows.forEach((r) => { const t = lab.append('text').text(r.segment); lw = Math.max(lw, t.node().getComputedTextLength()); t.remove(); });
+  lw += 10;
+  const x = d3.scaleLinear().domain([0, max]).range([0, Math.max(40, W - lw - 52)]);
+  const tip = window.rmTip(el);
+  rows.forEach((r, i) => {
+    const g = svg.append('g').attr('transform', `translate(0,${i * rowH + 4})`);
+    g.append('text').attr('x', 0).attr('y', (keys.length * 16) / 2 + 4).text(r.segment);
+    keys.forEach((k, j) => {
+      const y = j * 16;
+      g.append('rect').attr('x', lw).attr('y', y).attr('height', 13).attr('width', Math.max(1, x(r[k.f]))).attr('rx', 2).style('fill', dash.colors[k.c])
+        .on('pointermove', (ev) => tip.show(ev, `${r.segment}｜${k.n}：${r[k.f]}%`)).on('pointerleave', () => tip.hide());
+      g.append('text').attr('class', 'val').attr('x', lw + x(r[k.f]) + 4).attr('y', y + 11).text(r[k.f] + '%');
+    });
+  });
+}
+dash.draw('share', (el) => {
+  const d = dash.data('seg_pct');
+  if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'error' ? '圖表載入失敗' : ''; return; }
+  hbars(el, d.data, [{f: 'cust_pct', c: 0, n: '會員占比'}, {f: 'rev_pct', c: 1, n: '營收占比'}], d3.max(d.data, (r) => Math.max(r.cust_pct, r.rev_pct)), '各分群會員占比與營收占比長條圖');
+});
+dash.draw('ho', (el) => {
+  const d = dash.data('seg_pct');
+  if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'error' ? '圖表載入失敗' : ''; return; }
+  const rows = d.data.slice().sort((a, b) => b.ho_pct - a.ho_pct);
+  hbars(el, rows, [{f: 'ho_pct', c: 0, n: '90 天回購率'}], 100, '各分群後 90 天實際回購率長條圖');
+});
+
+dash.draw('cohort', (el) => {
+  const d = dash.data('cohort');
+  if (d.status !== 'ok') { el.textContent = d.status === 'error' ? '圖表載入失敗' : ''; return; }
+  el.replaceChildren();
+  const rows = d.data.map((r) => ({cohort: r.cohort, size: +r.size, month: +r.month, rate: +r.rate}));
+  const cohorts = Array.from(new Set(rows.map((r) => r.cohort))).sort();
+  const sizes = new Map(rows.filter((r) => r.month === 0).map((r) => [r.cohort, r.size]));
+  const W = el.clientWidth || 600, lw = 96, top = 22, ch = 20, months = d3.range(1, 13);
+  const cw = (W - lw) / months.length, H = top + cohorts.length * ch + 4;
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', '月度 cohort 回購率熱度圖：列為首購月，欄為之後第 1 到 12 個月');
+  months.forEach((m) => svg.append('text').attr('x', lw + (m - 0.5) * cw).attr('y', 14).attr('text-anchor', 'middle').text('M' + m));
+  const op = d3.scaleLinear().domain([0, 0.5]).range([0.06, 1]).clamp(true);
+  const tip = window.rmTip(el);
+  cohorts.forEach((c, i) => {
+    const y = top + i * ch;
+    svg.append('text').attr('x', 0).attr('y', y + 14).text(`${c}（${sizes.get(c)}）`);
+    rows.filter((r) => r.cohort === c && r.month >= 1).forEach((r) => {
+      svg.append('rect').attr('x', lw + (r.month - 1) * cw + 1).attr('y', y + 1).attr('width', cw - 2).attr('height', ch - 2).attr('rx', 2)
+        .style('fill', dash.colors[0]).style('fill-opacity', op(r.rate))
+        .on('pointermove', (ev) => tip.show(ev, `${c} 首購 ${sizes.get(c)} 人｜第 ${r.month} 月回購 ${(r.rate * 100).toFixed(1)}%`)).on('pointerleave', () => tip.hide());
+      if (cw >= 34) svg.append('text').attr('class', 'val').attr('x', lw + (r.month - 0.5) * cw).attr('y', y + 14).attr('text-anchor', 'middle').style('pointer-events', 'none')
+        .style('fill', r.rate > 0.3 ? 'var(--color-bg)' : 'var(--color-fg)').text(Math.round(r.rate * 100));
+    });
+  });
+});
+
+function tbody(el, id, cols) {
+  const d = dash.data(id);
+  el.replaceChildren();
+  if (d.status !== 'ok') { if (d.status === 'error') { const tr = el.insertRow(); const td = tr.insertCell(); td.colSpan = cols.length; td.textContent = '資料載入失敗'; } return; }
+  d.data.forEach((r) => {
+    const tr = el.insertRow();
+    cols.forEach(([f, fmt]) => { const td = tr.insertCell(); td.textContent = fmt ? window.rmFmt(r[f], fmt) : String(r[f] ?? ''); if (fmt) td.className = 'n'; if (f === 'risk_level' && r[f] === '高') td.className = 'bad'; });
+  });
+}
+dash.draw('tseg', (el) => tbody(el, 'segments', [['segment'], ['customers', 'int'], ['avg_recency_days', 'd1'], ['avg_frequency', 'd2'], ['avg_monetary', 'int'], ['avg_order_value', 'd1'], ['ab_n_per_arm', 'int']]));
+dash.draw('twb', (el) => tbody(el, 'winback_top', [['customer_id'], ['segment'], ['days_since', 'int'], ['orders', 'int'], ['spend', 'int'], ['overdue_ratio', 'd1'], ['risk_level']]));
+dash.draw('tact', (el) => tbody(el, 'actions', [['segment'], ['strategy'], ['channel'], ['copy_sample'], ['experiment'], ['primary_kpi']]));
+dash.draw('txs', (el) => tbody(el, 'cross_sell', [['a'], ['b'], ['co_orders', 'int'], ['confidence_a_to_b', 'd2'], ['lift', 'd1']]));
+</script>
+</body></html>
