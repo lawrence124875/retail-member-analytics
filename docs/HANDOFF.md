@@ -1,20 +1,18 @@
 # HANDOFF — 零售會員分析原型（東森購物應徵作品・案例四）
 
-## 目標
-UCI Online Retail II → RFM 6 群、月度 cohort、流失喚回名單、各群營收貢獻 → AI 行銷建議/文案＋人工覆核 → A/B 與 KPI → Dashboard＋文件「東森購物 AI 實作案例」案例四。
+## 狀態：已完成
+- Dashboard：https://claude.ai/artifact/TZ1dmfj5iPKGrJ4aZGVaew（資料＝output/dash/*.csv 上傳的固定檔）
+- 文件案例四：https://claude.ai/artifact/6RkE2HsLg8ZbJVPi57marC
+- Playbook：docs/playbook.md
 
 ## 結構
-- `scripts/analyze.py`：全部計算；輸出 `output/summary.json`（摘要）、`winback_list.csv`、`customer_segments.csv`
-- `.github/workflows/analyze.yml`：下載資料（快取）→ 計算 → 自動 commit `output/`
-- `docs/playbook.md`：分群行銷建議、文案、A/B 設計、人工覆核流程
+- `scripts/analyze.py` → `output/summary.json`、`winback_list.csv`、`customer_segments.csv`
+- `scripts/export_dashboard.py` → `output/dash/*.csv`（Dashboard 用；`actions.csv` 為手寫行銷方案）
+- `.github/workflows/analyze.yml`：下載（快取）→ 計算 → 匯出 → 自動 commit `output/`
+- `dashboard/index.html`：Dashboard 頁面原始碼備份
 
 ## 待辦（完成即刪）
-- [ ] Dashboard artifact（Data type，資料檔＝output/summary.json 轉出的 CSV）
-- [ ] 案例四加入文件 https://claude.ai/artifact/6RkE2HsLg8ZbJVPi57marC
+- [ ] 打開 Dashboard 一次確認圖表顯示正常（首次未有人開啟，未經頁面檢查）
 
-## 方法備註
-- 清理：去重、排除無會員 ID、C 開頭取消單、非正數量/價格、運費等非商品代碼
-- 分群：R/F/M 五分位；FM=(F+M)/2；規則見 `rfm()`
-- 驗證：以最後 90 天為 holdout，用之前資料分群，看各群 90 天實際回購率/營收（分群是否有預測力）
-- 流失：F≥2 且 距上次購買 ≥ 2×個人平均回購間隔 且 ≥60 天；≥4× 為高風險
-- A/B 樣本數：兩比例檢定，α=0.05、power 80%、相對提升 20%
+## 若重跑資料
+改程式 push 到 main → Actions 自動重算 → 把 output/dash/*.csv 重新上傳到 Dashboard（數字會變，案例四也要同步）。

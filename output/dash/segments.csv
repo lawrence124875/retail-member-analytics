@@ -1,0 +1,7 @@
+segment,segment_en,customers,customer_share,revenue,revenue_share,avg_recency_days,avg_frequency,avg_monetary,avg_order_value,repurchase_rate_90d,ab_n_per_arm
+鑽石常客,Champions,1304,0.2228,11695554.0,0.6852,19.7,16.83,8969.0,455.2,0.7953,67
+潛力新星,Potential Loyalists,1522,0.2601,2931691.0,0.1718,70.4,5.06,1926.2,431.7,0.494,398
+新手上路,New Customers,240,0.041,84035.0,0.0049,30.0,1.0,350.1,350.1,0.4603,462
+流失警戒,At Risk,683,0.1167,1641300.0,0.0962,363.7,5.42,2403.1,535.0,0.3079,927
+沉睡會員,Hibernating,1658,0.2833,574753.0,0.0337,450.1,1.4,346.7,268.4,0.1718,2037
+一般穩定,Need Attention,445,0.076,141235.0,0.0083,82.7,1.55,317.4,234.7,0.2874,1027

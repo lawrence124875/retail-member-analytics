@@ -1,0 +1,204 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.rm{font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.rm h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0 0 var(--cds-gap-xs)}
+.rm h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:var(--cds-gap-xl) 0 var(--cds-gap-xs)}
+.rm .lead{font-size:var(--cds-font-size-body);margin:0 0 var(--cds-gap-xs);max-width:60em}
+.rm .muted{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.rm .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md);margin-top:var(--cds-gap-lg)}
+.rm .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.rm .card .lbl{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.rm .card .big{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin-top:var(--cds-gap-xs);display:block}
+.rm .chart{position:relative;min-height:220px;width:100%}
+.rm .chart svg{display:block;width:100%}
+.rm .chart text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption)}
+.rm .chart .val{fill:var(--color-fg)}
+.rm .legend{display:flex;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:var(--cds-gap-xs) 0}
+.rm .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.rm .tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:var(--cds-pad-xs) var(--cds-pad-sm);font-size:var(--cds-font-size-caption);white-space:nowrap;z-index:2}
+.rm .tw{overflow-x:auto}
+.rm table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.rm th,.rm td{text-align:left;padding:var(--cds-pad-xs) var(--cds-pad-sm);border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.rm th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.rm td.n,.rm th.n{text-align:right}
+.rm .bad{color:var(--color-bad)}
+.rm details{margin-top:var(--cds-gap-xl);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.rm details li{margin:var(--cds-gap-xs) 0}
+</style>
+<div class="rm">
+<h1 id="title">零售會員分析：RFM 分群、回購與喚回</h1>
+<p class="lead" id="takeaway"><b data-draw="num" data-source="seg_pct" data-field="cust_pct" data-where="segment=鑽石常客" data-fmt="pct" class="dash-skeleton">—</b> 的會員（鑽石常客）貢獻 <b data-draw="num" data-source="seg_pct" data-field="rev_pct" data-where="segment=鑽石常客" data-fmt="pct" class="dash-skeleton">—</b> 營收；流失風險喚回名單 <b data-draw="num" data-source="kpi" data-field="winback_count" data-row="0" data-fmt="int" class="dash-skeleton">—</b> 人，歷史消費 <b data-draw="num" data-source="kpi" data-field="winback_revenue_at_stake" data-row="0" data-fmt="gbp" class="dash-skeleton">—</b>。</p>
+<p class="muted">資料：UCI Online Retail II（英國線上禮品零售，2009-12～2011-12，金額為英鎊）。由 GitHub Actions 下載與計算。</p>
+
+<div class="tiles" id="kpis">
+ <div class="card" id="k-cust"><div class="lbl">會員數</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="customers" data-row="0" data-fmt="int">—</span></div>
+ <div class="card" id="k-ord"><div class="lbl">訂單數</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="orders" data-row="0" data-fmt="int">—</span></div>
+ <div class="card" id="k-rev"><div class="lbl">營收</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="revenue" data-row="0" data-fmt="gbp">—</span></div>
+ <div class="card" id="k-aov"><div class="lbl">平均客單價</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="aov" data-row="0" data-fmt="gbp0">—</span></div>
+ <div class="card" id="k-rep"><div class="lbl">回購客比率（購買 ≥ 2 次）</div><span class="big dash-skeleton" data-draw="num" data-source="kpi_pct" data-field="repeat_pct" data-row="0" data-fmt="pct">—</span></div>
+</div>
+
+<h2 id="h-share">各群會員占比 vs 營收占比</h2>
+<div class="legend"><span><i class="sw" data-sw="0"></i>會員占比</span><span><i class="sw" data-sw="1"></i>營收占比</span></div>
+<div class="chart" id="c-share" data-draw="share" data-source="seg_pct"></div>
+
+<h2 id="h-ho">分群驗證：各群後 90 天實際回購率</h2>
+<p class="lead">以 <span data-draw="txt" data-source="kpi" data-field="holdout_cutoff" data-row="0">—</span> 為切點：只用之前資料分群，再看之後 90 天誰真的回購。回購率依分群由高到低排列，代表分群有預測力，也是 A/B 測試的基準值。</p>
+<div class="chart" id="c-ho" data-draw="ho" data-source="seg_pct"></div>
+
+<h2 id="h-seg">分群明細與 A/B 樣本數</h2>
+<div class="tw"><table id="t-seg" data-source="segments" data-row-key="segment">
+<thead><tr><th data-field="segment">分群</th><th class="n" data-field="customers">會員數</th><th class="n" data-field="avg_recency_days">距上次購買（天）</th><th class="n" data-field="avg_frequency">購買次數</th><th class="n" data-field="avg_monetary">每人消費（£）</th><th class="n" data-field="avg_order_value">客單價（£）</th><th class="n" data-field="ab_n_per_arm">A/B 每組樣本*</th></tr></thead>
+<tbody data-draw="tseg"></tbody></table></div>
+<p class="muted">* 以 90 天回購率為主要 KPI、偵測 +20% 相對提升所需（α=0.05、檢定力 80%）。鑽石常客基準已高，改以客單價為 KPI。</p>
+
+<h2 id="h-coh">月度 Cohort 回購率（首購月 × 之後第 N 月）</h2>
+<p class="muted">顏色越深＝該月回到店內購買的比例越高。2009-12 組含資料起點前的既有客，回購率偏高。</p>
+<div class="chart" id="c-coh" data-draw="cohort" data-source="cohort"></div>
+
+<h2 id="h-wb">流失風險喚回名單</h2>
+<p class="lead">條件：購買 ≥ 2 次、距上次購買 ≥ 個人平均回購間隔 2 倍且 ≥ 60 天；≥ 4 倍為高風險。依消費與次數排序優先序。</p>
+<div class="tiles" id="wb-tiles">
+ <div class="card"><div class="lbl">喚回名單人數</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="winback_count" data-row="0" data-fmt="int">—</span></div>
+ <div class="card"><div class="lbl">高風險人數</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="winback_high_risk" data-row="0" data-fmt="int">—</span></div>
+ <div class="card"><div class="lbl">名單歷史消費</div><span class="big dash-skeleton" data-draw="num" data-source="kpi" data-field="winback_revenue_at_stake" data-row="0" data-fmt="gbp">—</span></div>
+</div>
+<h2 id="h-wbtop">優先喚回前 10 名</h2>
+<div class="tw"><table id="t-wb" data-source="winback_top" data-row-key="customer_id">
+<thead><tr><th data-field="customer_id">會員 ID</th><th data-field="segment">分群</th><th class="n" data-field="days_since">距上次購買（天）</th><th class="n" data-field="orders">購買次數</th><th class="n" data-field="spend">累計消費（£）</th><th class="n" data-field="overdue_ratio">逾期倍數</th><th data-field="risk_level">風險</th></tr></thead>
+<tbody data-draw="twb"></tbody></table></div>
+
+<h2 id="h-act">AI 行銷建議與 A/B 設計（文案須人工覆核後發送）</h2>
+<div class="tw"><table id="t-act" data-source="actions" data-row-key="segment">
+<thead><tr><th data-field="segment">分群</th><th data-field="strategy">策略</th><th data-field="channel">通路</th><th data-field="copy_sample">文案範例</th><th data-field="experiment">A/B 實驗</th><th data-field="primary_kpi">主要 KPI</th></tr></thead>
+<tbody data-draw="tact"></tbody></table></div>
+
+<h2 id="h-xs">交叉銷售組合（共購 ≥ 100 單，依 lift 排序）</h2>
+<div class="tw"><table id="t-xs" data-source="cross_sell" data-row-key="a,b">
+<thead><tr><th data-field="a">商品 A</th><th data-field="b">商品 B</th><th class="n" data-field="co_orders">共購訂單</th><th class="n" data-field="confidence_a_to_b">A→B 信心度</th><th class="n" data-field="lift">Lift</th></tr></thead>
+<tbody data-draw="txs"></tbody></table></div>
+
+<details id="method"><summary>方法與人工覆核流程</summary><ul>
+<li>清理：去重、排除無會員 ID、取消單（C 開頭）、非正數量／價格、運費與手續費等非商品代碼。</li>
+<li>RFM：R／F／M 各分五等分；FM＝(F＋M)/2。鑽石常客 R≥4 且 FM≥4；新手上路 R≥4 且只買 1 次；潛力新星 R≥3 且 FM≥2.5；流失警戒 R≤2 且 FM≥3；沉睡會員其餘 R≤2；其餘為一般穩定。</li>
+<li>人工覆核：① 折扣與期限對照活動檔 ② 法規（退訂、禁用誇大詞）③ 品牌語氣 ④ 排除近 30 天已觸達、退訂、客訴中會員 ⑤ 撰稿人＋品牌/法務雙人簽核，修改處回饋提示詞。</li>
+<li>A/B：依會員 ID 隨機分組，控制組不發或發原版；護欄指標為退訂率、客訴率、毛利率。增量營收＝（實驗組－對照組每人營收）× 人數－優惠成本。</li>
+<li>程式與完整 playbook：github.com/lawrence124875/etmall-member-analytics</li>
+</ul></details>
+</div>
+<script>
+dash.calc('seg_pct', {inputs: ['segments'], title: '分群占比與回購率（%）', description: '把會員占比、營收占比、90 天回購率換成百分比',
+  fn: (segments) => segments.map((r) => ({segment: r.segment, cust_pct: Math.round(r.customer_share * 1000) / 10, rev_pct: Math.round(r.revenue_share * 1000) / 10, ho_pct: Math.round(r.repurchase_rate_90d * 1000) / 10}))});
+dash.calc('kpi_pct', {inputs: ['kpi'], title: '回購客比率（%）', description: '購買 2 次以上會員占比，換成百分比',
+  fn: (kpi) => kpi.map((r) => ({repeat_pct: Math.round(r.repeat_customer_rate * 1000) / 10}))});
+
+window.rmFmt = (v, f) => {
+  if (v === null || v === undefined || v === '') return '—';
+  const n = +v;
+  if (f === 'int') return d3.format(',')(n);
+  if (f === 'gbp') return '£' + d3.format('.3~s')(n).replace('G', 'B');
+  if (f === 'gbp0') return '£' + d3.format(',.0f')(n);
+  if (f === 'pct') return d3.format('.1f')(n) + '%';
+  if (f === 'd1') return d3.format(',.1f')(n);
+  if (f === 'd2') return d3.format('.2f')(n);
+  return String(v);
+};
+window.rmRow = (el, d) => {
+  if (el.dataset.where) { const i = el.dataset.where.indexOf('='); const c = el.dataset.where.slice(0, i), v = decodeURIComponent(el.dataset.where.slice(i + 1)); return d.find((r) => String(r[c]) === v); }
+  return d[+(el.dataset.row || 0)];
+};
+window.rmTip = (el) => {
+  let t = el.querySelector(':scope > .tip');
+  if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; el.appendChild(t); }
+  return {show(ev, text) { const b = el.getBoundingClientRect(); t.textContent = text; t.hidden = false; const x = Math.min(ev.clientX - b.left + 10, b.width - t.offsetWidth - 4); t.style.left = Math.max(0, x) + 'px'; t.style.top = (ev.clientY - b.top + 12) + 'px'; }, hide() { t.hidden = true; }};
+};
+
+document.querySelectorAll('.rm [data-sw]').forEach((s) => { s.style.background = dash.colors[+s.dataset.sw]; });
+
+dash.draw('num', (el) => {
+  const d = dash.data(el.dataset.source);
+  el.classList.toggle('dash-skeleton', d.status === 'loading');
+  if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'error' ? '載入失敗' : '—'; return; }
+  const r = window.rmRow(el, d.data);
+  el.textContent = window.rmFmt(r ? r[el.dataset.field] : null, el.dataset.fmt);
+});
+dash.draw('txt', (el) => {
+  const d = dash.data(el.dataset.source);
+  if (d.status !== 'ok') { el.textContent = '—'; return; }
+  const r = window.rmRow(el, d.data); el.textContent = r ? String(r[el.dataset.field]) : '—';
+});
+
+function hbars(el, rows, keys, max, label) {
+  el.replaceChildren();
+  const W = el.clientWidth || 600, rowH = keys.length * 16 + 14, H = rows.length * rowH + 8;
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', label);
+  const lab = svg.append('g');
+  let lw = 0;
+  rows.forEach((r) => { const t = lab.append('text').text(r.segment); lw = Math.max(lw, t.node().getComputedTextLength()); t.remove(); });
+  lw += 10;
+  const x = d3.scaleLinear().domain([0, max]).range([0, Math.max(40, W - lw - 52)]);
+  const tip = window.rmTip(el);
+  rows.forEach((r, i) => {
+    const g = svg.append('g').attr('transform', `translate(0,${i * rowH + 4})`);
+    g.append('text').attr('x', 0).attr('y', (keys.length * 16) / 2 + 4).text(r.segment);
+    keys.forEach((k, j) => {
+      const y = j * 16;
+      g.append('rect').attr('x', lw).attr('y', y).attr('height', 13).attr('width', Math.max(1, x(r[k.f]))).attr('rx', 2).style('fill', dash.colors[k.c])
+        .on('pointermove', (ev) => tip.show(ev, `${r.segment}｜${k.n}：${r[k.f]}%`)).on('pointerleave', () => tip.hide());
+      g.append('text').attr('class', 'val').attr('x', lw + x(r[k.f]) + 4).attr('y', y + 11).text(r[k.f] + '%');
+    });
+  });
+}
+dash.draw('share', (el) => {
+  const d = dash.data('seg_pct');
+  if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'error' ? '圖表載入失敗' : ''; return; }
+  hbars(el, d.data, [{f: 'cust_pct', c: 0, n: '會員占比'}, {f: 'rev_pct', c: 1, n: '營收占比'}], d3.max(d.data, (r) => Math.max(r.cust_pct, r.rev_pct)), '各分群會員占比與營收占比長條圖');
+});
+dash.draw('ho', (el) => {
+  const d = dash.data('seg_pct');
+  if (d.status !== 'ok' || !d.data) { el.textContent = d.status === 'error' ? '圖表載入失敗' : ''; return; }
+  const rows = d.data.slice().sort((a, b) => b.ho_pct - a.ho_pct);
+  hbars(el, rows, [{f: 'ho_pct', c: 0, n: '90 天回購率'}], 100, '各分群後 90 天實際回購率長條圖');
+});
+
+dash.draw('cohort', (el) => {
+  const d = dash.data('cohort');
+  if (d.status !== 'ok') { el.textContent = d.status === 'error' ? '圖表載入失敗' : ''; return; }
+  el.replaceChildren();
+  const rows = d.data.map((r) => ({cohort: r.cohort, size: +r.size, month: +r.month, rate: +r.rate}));
+  const cohorts = Array.from(new Set(rows.map((r) => r.cohort))).sort();
+  const sizes = new Map(rows.filter((r) => r.month === 0).map((r) => [r.cohort, r.size]));
+  const W = el.clientWidth || 600, lw = 96, top = 22, ch = 20, months = d3.range(1, 13);
+  const cw = (W - lw) / months.length, H = top + cohorts.length * ch + 4;
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', '月度 cohort 回購率熱度圖：列為首購月，欄為之後第 1 到 12 個月');
+  months.forEach((m) => svg.append('text').attr('x', lw + (m - 0.5) * cw).attr('y', 14).attr('text-anchor', 'middle').text('M' + m));
+  const op = d3.scaleLinear().domain([0, 0.5]).range([0.06, 1]).clamp(true);
+  const tip = window.rmTip(el);
+  cohorts.forEach((c, i) => {
+    const y = top + i * ch;
+    svg.append('text').attr('x', 0).attr('y', y + 14).text(`${c}（${sizes.get(c)}）`);
+    rows.filter((r) => r.cohort === c && r.month >= 1).forEach((r) => {
+      svg.append('rect').attr('x', lw + (r.month - 1) * cw + 1).attr('y', y + 1).attr('width', cw - 2).attr('height', ch - 2).attr('rx', 2)
+        .style('fill', dash.colors[0]).style('fill-opacity', op(r.rate))
+        .on('pointermove', (ev) => tip.show(ev, `${c} 首購 ${sizes.get(c)} 人｜第 ${r.month} 月回購 ${(r.rate * 100).toFixed(1)}%`)).on('pointerleave', () => tip.hide());
+      if (cw >= 34) svg.append('text').attr('class', 'val').attr('x', lw + (r.month - 0.5) * cw).attr('y', y + 14).attr('text-anchor', 'middle').style('pointer-events', 'none')
+        .style('fill', r.rate > 0.3 ? 'var(--color-bg)' : 'var(--color-fg)').text(Math.round(r.rate * 100));
+    });
+  });
+});
+
+function tbody(el, id, cols) {
+  const d = dash.data(id);
+  el.replaceChildren();
+  if (d.status !== 'ok') { if (d.status === 'error') { const tr = el.insertRow(); const td = tr.insertCell(); td.colSpan = cols.length; td.textContent = '資料載入失敗'; } return; }
+  d.data.forEach((r) => {
+    const tr = el.insertRow();
+    cols.forEach(([f, fmt]) => { const td = tr.insertCell(); td.textContent = fmt ? window.rmFmt(r[f], fmt) : String(r[f] ?? ''); if (fmt) td.className = 'n'; if (f === 'risk_level' && r[f] === '高') td.className = 'bad'; });
+  });
+}
+dash.draw('tseg', (el) => tbody(el, 'segments', [['segment'], ['customers', 'int'], ['avg_recency_days', 'd1'], ['avg_frequency', 'd2'], ['avg_monetary', 'int'], ['avg_order_value', 'd1'], ['ab_n_per_arm', 'int']]));
+dash.draw('twb', (el) => tbody(el, 'winback_top', [['customer_id'], ['segment'], ['days_since', 'int'], ['orders', 'int'], ['spend', 'int'], ['overdue_ratio', 'd1'], ['risk_level']]));
+dash.draw('tact', (el) => tbody(el, 'actions', [['segment'], ['strategy'], ['channel'], ['copy_sample'], ['experiment'], ['primary_kpi']]));
+dash.draw('txs', (el) => tbody(el, 'cross_sell', [['a'], ['b'], ['co_orders', 'int'], ['confidence_a_to_b', 'd2'], ['lift', 'd1']]));
+</script>

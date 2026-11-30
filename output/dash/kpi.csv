@@ -1,0 +1,2 @@
+customers,orders,revenue,aov,repeat_customer_rate,period_start,period_end,winback_count,winback_high_risk,winback_revenue_at_stake,holdout_cutoff
+5852,36594,17068568.0,466.4,0.7235,2009-12-01,2011-12-09,1172,746,2274282.0,2011-09-11

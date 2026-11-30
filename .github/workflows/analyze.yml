@@ -32,7 +32,7 @@ jobs:
               x = next(pathlib.Path("data").glob("*.xlsx"))
               pd.concat(pd.read_excel(x, sheet_name=None, dtype={"Invoice": str, "StockCode": str}).values()).to_csv(p, index=False)
           EOF
-      - run: python scripts/analyze.py data/online_retail_II.csv output
+      - run: python scripts/analyze.py data/online_retail_II.csv output && python scripts/export_dashboard.py
       - name: Commit outputs
         run: |
           git config user.name "github-actions[bot]"
