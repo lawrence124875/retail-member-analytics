@@ -1,0 +1,42 @@
+name: analyze
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/analyze.yml"]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        id: data
+        with: { path: data, key: uci-online-retail-ii-v1 }
+      - name: Download UCI Online Retail II
+        if: steps.data.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p data && cd data
+          curl -fsSL -o ds.zip https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip
+          unzip -o ds.zip && ls -la
+      - name: Convert to CSV (faster reruns)
+        run: |
+          python - <<'EOF'
+          import pandas as pd, pathlib
+          p = pathlib.Path("data/online_retail_II.csv")
+          if not p.exists():
+              x = next(pathlib.Path("data").glob("*.xlsx"))
+              pd.concat(pd.read_excel(x, sheet_name=None, dtype={"Invoice": str, "StockCode": str}).values()).to_csv(p, index=False)
+          EOF
+      - run: python scripts/analyze.py data/online_retail_II.csv output
+      - name: Commit outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add output
+          git diff --cached --quiet || git commit -m "chore: update analysis outputs [skip ci]"
+          git push
