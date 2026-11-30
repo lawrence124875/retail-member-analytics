@@ -1,4 +1,4 @@
-# HANDOFF — 零售會員分析原型（東森購物應徵作品・案例四）
+# HANDOFF — 零售會員分析原型（AI 實作作品集・零售會員分析）
 
 ## 狀態：已完成
 - Dashboard：https://claude.ai/artifact/TZ1dmfj5iPKGrJ4aZGVaew（資料＝output/dash/*.csv 上傳的固定檔）
